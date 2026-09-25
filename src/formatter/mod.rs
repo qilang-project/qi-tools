@@ -171,18 +171,15 @@ fn scan_line(line: &str, depth: &mut DepthState) {
                 i += 2;
                 continue;
             }
-            // 字符串字面量（f"..." 的 f 前缀无需特判，引号处理一致）
+            // 字符串字面量（f"..." 的 f 前缀无需特判，引号处理一致）。
+            // 用编译器同一个扫描器：插值洞里可以写字符串字面量，`"${括("}{")}"`
+            // 是**一个**串。自己按「读到下一个 "」切的话，洞里 "}{" 的括号会被当成
+            // 代码计进缩进深度，后面整片代码缩进全乱（内容不丢，但格式化结果是错的）。
             '"' => {
-                i += 1;
-                while i < n && chars[i] != '"' {
-                    if chars[i] == '\\' {
-                        i += 1; // 跳过转义字符
-                    }
-                    i += 1;
-                }
-                i += 1; // 跳过闭引号（或行尾）
+                i = qi_compiler::parser::quoted_string_end(&chars, i);
                 continue;
             }
+
             // 字符字面量：'x' 或 '\x'；不匹配该模式时按普通字符处理
             '\'' => {
                 if i + 3 < n && chars[i + 1] == '\\' && chars[i + 3] == '\'' {
@@ -294,6 +291,18 @@ mod tests {
         assert!(!result.contains("/*"));
         assert_whitespace_only_change(source);
         assert_idempotent(source);
+    }
+
+    #[test]
+    fn test_literal_inside_interpolation_hole_does_not_shift_indent() {
+        // 洞里的字面量带花括号：以前被当成代码计深度，后面几行全部缩进错位。
+        // 要用**不配对**的 "}"：配对的 "}{" 在老扫描法下净深度为零，测不出来
+        let src = "函数 入口() {\n打印行(\"${括(\"}\")}\");\n打印行(\"下一行\");\n}\n";
+        let out = fmt(src);
+        assert!(
+            out.contains("    打印行(\"下一行\");"),
+            "洞里字面量的括号不该影响缩进：\n{out}"
+        );
     }
 
     #[test]
