@@ -23,21 +23,21 @@ pub mod parse;
 /// v2 新增 指针（void*/对象指针，如 OpenSSL 的 SHA256_CTX*）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QiParamType {
-    整数,
-    浮点数,
-    布尔,
-    字符串,
-    指针,
+    Int,
+    Float,
+    Bool,
+    String,
+    Pointer,
 }
 
 impl QiParamType {
     pub fn test_bindgen_name(self) -> &'static str {
         match self {
-            QiParamType::整数 => "整数",
-            QiParamType::浮点数 => "浮点数",
-            QiParamType::布尔 => "布尔",
-            QiParamType::字符串 => "字符串",
-            QiParamType::指针 => "指针",
+            QiParamType::Int => "整数",
+            QiParamType::Float => "浮点数",
+            QiParamType::Bool => "布尔",
+            QiParamType::String => "字符串",
+            QiParamType::Pointer => "指针",
         }
     }
 }
@@ -46,23 +46,23 @@ impl QiParamType {
 /// v2 新增 字符串（char* 返回，调用点拷贝进 Qi 堆串）与 指针（void*/对象指针）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QiRetType {
-    整数,
-    浮点数,
-    布尔,
-    空,
-    字符串,
-    指针,
+    Int,
+    Float,
+    Bool,
+    Void,
+    String,
+    Pointer,
 }
 
 impl QiRetType {
     pub fn test_bindgen_name(self) -> &'static str {
         match self {
-            QiRetType::整数 => "整数",
-            QiRetType::浮点数 => "浮点数",
-            QiRetType::布尔 => "布尔",
-            QiRetType::空 => "空",
-            QiRetType::字符串 => "字符串",
-            QiRetType::指针 => "指针",
+            QiRetType::Int => "整数",
+            QiRetType::Float => "浮点数",
+            QiRetType::Bool => "布尔",
+            QiRetType::Void => "空",
+            QiRetType::String => "字符串",
+            QiRetType::Pointer => "指针",
         }
     }
 }

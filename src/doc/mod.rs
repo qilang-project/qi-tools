@@ -54,7 +54,7 @@ fn render_program(program: &Program, file_name: Option<&str>) -> String {
         .statements
         .iter()
         .filter_map(|s| match s {
-            AstNode::函数声明(f) => Some(f),
+            AstNode::FnDecl(f) => Some(f),
             _ => None,
         })
         .collect();
@@ -63,7 +63,7 @@ fn render_program(program: &Program, file_name: Option<&str>) -> String {
         .statements
         .iter()
         .filter_map(|s| match s {
-            AstNode::结构体声明(s) => Some(s),
+            AstNode::StructDecl(s) => Some(s),
             _ => None,
         })
         .collect();
@@ -72,7 +72,7 @@ fn render_program(program: &Program, file_name: Option<&str>) -> String {
         .statements
         .iter()
         .filter_map(|s| match s {
-            AstNode::枚举声明(e) => Some(e),
+            AstNode::EnumDecl(e) => Some(e),
             _ => None,
         })
         .collect();
@@ -105,7 +105,7 @@ fn render_program(program: &Program, file_name: Option<&str>) -> String {
 }
 
 fn is_public(visibility: &Visibility) -> bool {
-    matches!(visibility, Visibility::公开)
+    matches!(visibility, Visibility::Public)
 }
 
 fn render_import(imp: &ImportStatement) -> String {
@@ -205,36 +205,36 @@ fn format_parameter(p: &Parameter) -> String {
 
 fn format_type(ty: &TypeNode) -> String {
     match ty {
-        TypeNode::基础类型(b) => format!("{:?}", b),
-        TypeNode::自定义类型(name) => name.clone(),
-        TypeNode::数组类型(a) => match a.size {
+        TypeNode::BasicType(b) => b.qi_name().to_string(),
+        TypeNode::CustomType(name) => name.clone(),
+        TypeNode::ArrayType(a) => match a.size {
             Some(n) => format!("[{}; {}]", format_type(&a.element_type), n),
             None => format!("[{}]", format_type(&a.element_type)),
         },
-        TypeNode::列表类型(l) => format!("列表<{}>", format_type(&l.element_type)),
-        TypeNode::集合类型(s) => format!("集合<{}>", format_type(&s.element_type)),
-        TypeNode::字典类型(d) => format!(
+        TypeNode::ListType(l) => format!("列表<{}>", format_type(&l.element_type)),
+        TypeNode::SetType(s) => format!("集合<{}>", format_type(&s.element_type)),
+        TypeNode::DictType(d) => format!(
             "字典<{}, {}>",
             format_type(&d.key_type),
             format_type(&d.value_type)
         ),
-        TypeNode::通道类型(c) => format!("通道<{}>", format_type(&c.element_type)),
-        TypeNode::指针类型(p) => format!("*{}", format_type(&p.target_type)),
-        TypeNode::引用类型(r) => {
+        TypeNode::ChannelType(c) => format!("通道<{}>", format_type(&c.element_type)),
+        TypeNode::PointerType(p) => format!("*{}", format_type(&p.target_type)),
+        TypeNode::RefType(r) => {
             if r.is_mutable {
                 format!("&mut {}", format_type(&r.target_type))
             } else {
                 format!("&{}", format_type(&r.target_type))
             }
         }
-        TypeNode::未来类型(inner) => format!("未来<{}>", format_type(inner)),
-        TypeNode::结果类型(r) => format!(
+        TypeNode::FutureType(inner) => format!("未来<{}>", format_type(inner)),
+        TypeNode::ResultType(r) => format!(
             "结果<{}, {}>",
             format_type(&r.ok_type),
             format_type(&r.err_type)
         ),
-        TypeNode::选项类型(o) => format!("选项<{}>", format_type(&o.inner_type)),
-        TypeNode::泛型类型(g) => {
+        TypeNode::OptionType(o) => format!("选项<{}>", format_type(&o.inner_type)),
+        TypeNode::GenericType(g) => {
             let args = g
                 .type_arguments
                 .iter()

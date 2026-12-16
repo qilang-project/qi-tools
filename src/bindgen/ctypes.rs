@@ -31,21 +31,21 @@ pub enum PointeeKind {
 pub fn map_param(kind: CXTypeKind, pointee: Option<PointeeKind>) -> Result<QiParamType, String> {
     match kind {
         // 整数族（含枚举、字符当整数、宽字符）
-        CXType_Bool => Ok(QiParamType::布尔),
+        CXType_Bool => Ok(QiParamType::Bool),
         CXType_Char_U | CXType_UChar | CXType_Char16 | CXType_Char32 | CXType_UShort
         | CXType_UInt | CXType_ULong | CXType_ULongLong | CXType_Char_S | CXType_SChar
         | CXType_WChar | CXType_Short | CXType_Int | CXType_Long | CXType_LongLong
-        | CXType_Enum => Ok(QiParamType::整数),
+        | CXType_Enum => Ok(QiParamType::Int),
         // 浮点族（long double 的 ABI 与 f64 不兼容 → 跳过）
-        CXType_Float | CXType_Double => Ok(QiParamType::浮点数),
+        CXType_Float | CXType_Double => Ok(QiParamType::Float),
         CXType_LongDouble => Err("参数是 long double（ABI 与 f64 不兼容）".into()),
         // 指针：char* → 字符串；函数指针 → 跳过；其余（void*/对象指针）→ 指针
         CXType_Pointer => match pointee {
-            Some(PointeeKind::Char) => Ok(QiParamType::字符串),
+            Some(PointeeKind::Char) => Ok(QiParamType::String),
             Some(PointeeKind::Function) => {
                 Err("参数是函数指针（回调 bindgen 暂不自动生成，请手写 外部 声明）".into())
             }
-            _ => Ok(QiParamType::指针),
+            _ => Ok(QiParamType::Pointer),
         },
         CXType_Void => Err("参数类型是 void".into()),
         CXType_Int128 | CXType_UInt128 => Err("参数是 128 位整数（无对应 Qi 类型）".into()),
@@ -61,21 +61,21 @@ pub fn map_param(kind: CXTypeKind, pointee: Option<PointeeKind>) -> Result<QiPar
 /// 返回类型映射。v2：char* → 字符串（调用点拷贝）；void*/对象指针 → 指针。
 pub fn map_ret(kind: CXTypeKind, pointee: Option<PointeeKind>) -> Result<QiRetType, String> {
     match kind {
-        CXType_Void => Ok(QiRetType::空),
-        CXType_Bool => Ok(QiRetType::布尔),
+        CXType_Void => Ok(QiRetType::Void),
+        CXType_Bool => Ok(QiRetType::Bool),
         CXType_Char_U | CXType_UChar | CXType_Char16 | CXType_Char32 | CXType_UShort
         | CXType_UInt | CXType_ULong | CXType_ULongLong | CXType_Char_S | CXType_SChar
         | CXType_WChar | CXType_Short | CXType_Int | CXType_Long | CXType_LongLong
-        | CXType_Enum => Ok(QiRetType::整数),
-        CXType_Float | CXType_Double => Ok(QiRetType::浮点数),
+        | CXType_Enum => Ok(QiRetType::Int),
+        CXType_Float | CXType_Double => Ok(QiRetType::Float),
         CXType_LongDouble => Err("返回 long double（ABI 与 f64 不兼容）".into()),
         // char* 返回 → 字符串（拷贝进 Qi 堆串）；函数指针 → 跳过；其余 → 指针
         CXType_Pointer => match pointee {
-            Some(PointeeKind::Char) => Ok(QiRetType::字符串),
+            Some(PointeeKind::Char) => Ok(QiRetType::String),
             Some(PointeeKind::Function) => {
                 Err("返回函数指针（bindgen 暂不自动生成，请手写 外部 声明）".into())
             }
-            _ => Ok(QiRetType::指针),
+            _ => Ok(QiRetType::Pointer),
         },
         CXType_Int128 | CXType_UInt128 => Err("返回 128 位整数（无对应 Qi 类型）".into()),
         CXType_Record => {
@@ -91,29 +91,29 @@ mod tests {
 
     #[test]
     fn test_int_family_mapping() {
-        assert_eq!(map_param(CXType_Int, None), Ok(QiParamType::整数));
-        assert_eq!(map_param(CXType_Long, None), Ok(QiParamType::整数));
-        assert_eq!(map_param(CXType_ULongLong, None), Ok(QiParamType::整数));
-        assert_eq!(map_param(CXType_Enum, None), Ok(QiParamType::整数));
+        assert_eq!(map_param(CXType_Int, None), Ok(QiParamType::Int));
+        assert_eq!(map_param(CXType_Long, None), Ok(QiParamType::Int));
+        assert_eq!(map_param(CXType_ULongLong, None), Ok(QiParamType::Int));
+        assert_eq!(map_param(CXType_Enum, None), Ok(QiParamType::Int));
     }
 
     #[test]
     fn test_float_mapping() {
-        assert_eq!(map_param(CXType_Double, None), Ok(QiParamType::浮点数));
-        assert_eq!(map_param(CXType_Float, None), Ok(QiParamType::浮点数));
+        assert_eq!(map_param(CXType_Double, None), Ok(QiParamType::Float));
+        assert_eq!(map_param(CXType_Float, None), Ok(QiParamType::Float));
         assert!(map_param(CXType_LongDouble, None).is_err());
     }
 
     #[test]
     fn test_bool_mapping() {
-        assert_eq!(map_param(CXType_Bool, None), Ok(QiParamType::布尔));
+        assert_eq!(map_param(CXType_Bool, None), Ok(QiParamType::Bool));
     }
 
     #[test]
     fn test_char_ptr_maps_to_string() {
         assert_eq!(
             map_param(CXType_Pointer, Some(PointeeKind::Char)),
-            Ok(QiParamType::字符串)
+            Ok(QiParamType::String)
         );
     }
 
@@ -122,9 +122,9 @@ mod tests {
         // void* / SHA256_CTX* 等 → 指针（OpenSSL ctx API 解锁）
         assert_eq!(
             map_param(CXType_Pointer, Some(PointeeKind::Other)),
-            Ok(QiParamType::指针)
+            Ok(QiParamType::Pointer)
         );
-        assert_eq!(map_param(CXType_Pointer, None), Ok(QiParamType::指针));
+        assert_eq!(map_param(CXType_Pointer, None), Ok(QiParamType::Pointer));
     }
 
     #[test]
@@ -139,7 +139,7 @@ mod tests {
 
     #[test]
     fn test_void_ret_is_unit() {
-        assert_eq!(map_ret(CXType_Void, None), Ok(QiRetType::空));
+        assert_eq!(map_ret(CXType_Void, None), Ok(QiRetType::Void));
     }
 
     #[test]
@@ -147,7 +147,7 @@ mod tests {
         // strdup / getenv 返回 char* —— v2 拷贝进 Qi 堆串
         assert_eq!(
             map_ret(CXType_Pointer, Some(PointeeKind::Char)),
-            Ok(QiRetType::字符串)
+            Ok(QiRetType::String)
         );
     }
 
@@ -156,7 +156,7 @@ mod tests {
         // SHA256_CTX* 之类 → 指针
         assert_eq!(
             map_ret(CXType_Pointer, Some(PointeeKind::Other)),
-            Ok(QiRetType::指针)
+            Ok(QiRetType::Pointer)
         );
     }
 
@@ -167,8 +167,8 @@ mod tests {
 
     #[test]
     fn test_int_float_bool_ret() {
-        assert_eq!(map_ret(CXType_Long, None), Ok(QiRetType::整数)); // size_t
-        assert_eq!(map_ret(CXType_Double, None), Ok(QiRetType::浮点数));
-        assert_eq!(map_ret(CXType_Bool, None), Ok(QiRetType::布尔));
+        assert_eq!(map_ret(CXType_Long, None), Ok(QiRetType::Int)); // size_t
+        assert_eq!(map_ret(CXType_Double, None), Ok(QiRetType::Float));
+        assert_eq!(map_ret(CXType_Bool, None), Ok(QiRetType::Bool));
     }
 }

@@ -74,13 +74,13 @@ mod tests {
             mapped: vec![
                 MappedFn {
                     name: "cos".into(),
-                    params: vec![("p0".into(), QiParamType::浮点数)],
-                    ret: QiRetType::浮点数,
+                    params: vec![("p0".into(), QiParamType::Float)],
+                    ret: QiRetType::Float,
                 },
                 MappedFn {
                     name: "strlen".into(),
-                    params: vec![("p0".into(), QiParamType::字符串)],
-                    ret: QiRetType::整数,
+                    params: vec![("p0".into(), QiParamType::String)],
+                    ret: QiRetType::Int,
                 },
             ],
             skipped: vec![SkippedFn {
@@ -112,7 +112,7 @@ mod tests {
             mapped: vec![MappedFn {
                 name: "rand".into(),
                 params: vec![],
-                ret: QiRetType::整数,
+                ret: QiRetType::Int,
             }],
             skipped: vec![],
         };

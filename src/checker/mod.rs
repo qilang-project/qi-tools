@@ -100,7 +100,7 @@ fn check_source(source: &str, path: &Path, diagnostics: &mut Vec<Diagnostic>) {
         }
     };
 
-    let program_node = qi_compiler::parser::AstNode::程序(program);
+    let program_node = qi_compiler::parser::AstNode::Program(program);
     let mut analyzer = SemanticAnalyzer::new();
     let analyze_result = analyzer.analyze(&program_node);
 
@@ -112,9 +112,9 @@ fn check_source(source: &str, path: &Path, diagnostics: &mut Vec<Diagnostic>) {
             .unwrap_or((0, 0));
 
         let severity = match diag.level {
-            qi_compiler::utils::diagnostics::DiagnosticLevel::错误 => Severity::Error,
-            qi_compiler::utils::diagnostics::DiagnosticLevel::警告 => Severity::Warning,
-            qi_compiler::utils::diagnostics::DiagnosticLevel::信息 => Severity::Warning,
+            qi_compiler::utils::diagnostics::DiagnosticLevel::Error => Severity::Error,
+            qi_compiler::utils::diagnostics::DiagnosticLevel::Warn => Severity::Warning,
+            qi_compiler::utils::diagnostics::DiagnosticLevel::Info => Severity::Warning,
         };
 
         diagnostics.push(Diagnostic {
