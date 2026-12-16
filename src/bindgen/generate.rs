@@ -49,10 +49,15 @@ fn render_mapped(f: &MappedFn) -> String {
     let params = f
         .params
         .iter()
-        .map(|(name, ty)| format!("{}: {}", name, ty.名称()))
+        .map(|(name, ty)| format!("{}: {}", name, ty.test_bindgen_name()))
         .collect::<Vec<_>>()
         .join(", ");
-    format!("    函数 {}({}): {};", f.name, params, f.ret.名称())
+    format!(
+        "    函数 {}({}): {};",
+        f.name,
+        params,
+        f.ret.test_bindgen_name()
+    )
 }
 
 fn render_skipped(s: &SkippedFn) -> String {
@@ -64,7 +69,7 @@ mod tests {
     use super::*;
     use crate::bindgen::{QiParamType, QiRetType};
 
-    fn 样例() -> BindgenResult {
+    fn sample_bindings() -> BindgenResult {
         BindgenResult {
             mapped: vec![
                 MappedFn {
@@ -86,23 +91,23 @@ mod tests {
     }
 
     #[test]
-    fn 渲染包含外部块头() {
-        let s = render("math.h", "m", None, &样例());
+    fn test_render_includes_extern_header() {
+        let s = render("math.h", "m", None, &sample_bindings());
         assert!(s.contains("外部 \"m\" {"));
         assert!(s.contains("函数 cos(p0: 浮点数): 浮点数;"));
         assert!(s.contains("函数 strlen(p0: 字符串): 整数;"));
     }
 
     #[test]
-    fn 跳过项是注释() {
-        let s = render("string.h", "c", None, &样例());
+    fn test_skipped_items_are_comments() {
+        let s = render("string.h", "c", None, &sample_bindings());
         assert!(s.contains("// 跳过 strcpy: 返回 char* 暂不支持"));
         // 跳过项绝不能出现为可编译的函数声明
         assert!(!s.contains("函数 strcpy"));
     }
 
     #[test]
-    fn 无参函数() {
+    fn test_nullary_function() {
         let r = BindgenResult {
             mapped: vec![MappedFn {
                 name: "rand".into(),
@@ -116,8 +121,8 @@ mod tests {
     }
 
     #[test]
-    fn 头部有统计和前缀() {
-        let s = render("openssl/sha.h", "crypto", Some("SHA"), &样例());
+    fn test_header_has_stats_and_prefix() {
+        let s = render("openssl/sha.h", "crypto", Some("SHA"), &sample_bindings());
         assert!(s.contains("// 前缀过滤: SHA"));
         assert!(s.contains("// 统计: 可映射 2 个，跳过 1 个"));
         assert!(s.contains("// 来源头文件: openssl/sha.h"));

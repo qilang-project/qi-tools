@@ -31,7 +31,7 @@ pub enum QiParamType {
 }
 
 impl QiParamType {
-    pub fn 名称(self) -> &'static str {
+    pub fn test_bindgen_name(self) -> &'static str {
         match self {
             QiParamType::整数 => "整数",
             QiParamType::浮点数 => "浮点数",
@@ -55,7 +55,7 @@ pub enum QiRetType {
 }
 
 impl QiRetType {
-    pub fn 名称(self) -> &'static str {
+    pub fn test_bindgen_name(self) -> &'static str {
         match self {
             QiRetType::整数 => "整数",
             QiRetType::浮点数 => "浮点数",

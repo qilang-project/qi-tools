@@ -90,7 +90,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn 整数族映射() {
+    fn test_int_family_mapping() {
         assert_eq!(map_param(CXType_Int, None), Ok(QiParamType::整数));
         assert_eq!(map_param(CXType_Long, None), Ok(QiParamType::整数));
         assert_eq!(map_param(CXType_ULongLong, None), Ok(QiParamType::整数));
@@ -98,19 +98,19 @@ mod tests {
     }
 
     #[test]
-    fn 浮点映射() {
+    fn test_float_mapping() {
         assert_eq!(map_param(CXType_Double, None), Ok(QiParamType::浮点数));
         assert_eq!(map_param(CXType_Float, None), Ok(QiParamType::浮点数));
         assert!(map_param(CXType_LongDouble, None).is_err());
     }
 
     #[test]
-    fn 布尔映射() {
+    fn test_bool_mapping() {
         assert_eq!(map_param(CXType_Bool, None), Ok(QiParamType::布尔));
     }
 
     #[test]
-    fn char指针映射为字符串() {
+    fn test_char_ptr_maps_to_string() {
         assert_eq!(
             map_param(CXType_Pointer, Some(PointeeKind::Char)),
             Ok(QiParamType::字符串)
@@ -118,7 +118,7 @@ mod tests {
     }
 
     #[test]
-    fn v2_对象指针映射为指针() {
+    fn test_v2_obj_ptr_maps_to_ptr() {
         // void* / SHA256_CTX* 等 → 指针（OpenSSL ctx API 解锁）
         assert_eq!(
             map_param(CXType_Pointer, Some(PointeeKind::Other)),
@@ -128,22 +128,22 @@ mod tests {
     }
 
     #[test]
-    fn v2_函数指针参数被跳过() {
+    fn test_v2_fn_ptr_param_skipped() {
         assert!(map_param(CXType_Pointer, Some(PointeeKind::Function)).is_err());
     }
 
     #[test]
-    fn 结构体参数被跳过() {
+    fn test_struct_param_skipped() {
         assert!(map_param(CXType_Record, None).is_err());
     }
 
     #[test]
-    fn 返回void为空() {
+    fn test_void_ret_is_unit() {
         assert_eq!(map_ret(CXType_Void, None), Ok(QiRetType::空));
     }
 
     #[test]
-    fn v2_返回char指针映射为字符串() {
+    fn test_v2_char_ptr_ret_maps_to_string() {
         // strdup / getenv 返回 char* —— v2 拷贝进 Qi 堆串
         assert_eq!(
             map_ret(CXType_Pointer, Some(PointeeKind::Char)),
@@ -152,7 +152,7 @@ mod tests {
     }
 
     #[test]
-    fn v2_返回对象指针映射为指针() {
+    fn test_v2_obj_ptr_ret_maps_to_ptr() {
         // SHA256_CTX* 之类 → 指针
         assert_eq!(
             map_ret(CXType_Pointer, Some(PointeeKind::Other)),
@@ -161,12 +161,12 @@ mod tests {
     }
 
     #[test]
-    fn v2_返回函数指针被跳过() {
+    fn test_v2_fn_ptr_ret_skipped() {
         assert!(map_ret(CXType_Pointer, Some(PointeeKind::Function)).is_err());
     }
 
     #[test]
-    fn 返回整数浮点布尔() {
+    fn test_int_float_bool_ret() {
         assert_eq!(map_ret(CXType_Long, None), Ok(QiRetType::整数)); // size_t
         assert_eq!(map_ret(CXType_Double, None), Ok(QiRetType::浮点数));
         assert_eq!(map_ret(CXType_Bool, None), Ok(QiRetType::布尔));
